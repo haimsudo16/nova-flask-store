@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Your orders — Nova{% endblock %}
+{% block content %}
+<section class="page-header">
+  <h1>Your orders</h1>
+</section>
+
+{% if orders %}
+<section class="orders-list">
+  {% for order in orders %}
+  <div class="order-card">
+    <div class="order-card-head">
+      <div>
+        <strong>Order #{{ order.id }}</strong>
+        <span class="order-date">{{ order.created_at.strftime('%b %d, %Y') }}</span>
+      </div>
+      <span class="order-status">{{ order.status }}</span>
+    </div>
+    <div class="order-card-items">
+      {% for item in order.items %}
+      <div class="order-item-row">
+        <span>{{ item.product_name }} × {{ item.quantity }}</span>
+        <span>${{ '%.2f'|format(item.line_total) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="order-card-foot">
+      <span>Shipping to {{ order.city }}, {{ order.country }}</span>
+      <strong>${{ '%.2f'|format(order.total) }}</strong>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% else %}
+<section class="empty-cart">
+  <p>No orders yet.</p>
+  <a href="{{ url_for('shop') }}" class="btn btn-primary">Start shopping</a>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Create account — Nova{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <form class="auth-form" method="post">
+    <h1>Create account</h1>
+    <p class="auth-sub">Join Nova to check out faster and track orders.</p>
+    <label>Full name
+      <input type="text" name="name" value="{{ name if name else '' }}" required autofocus>
+    </label>
+    <label>Email
+      <input type="email" name="email" value="{{ email if email else '' }}" required>
+    </label>
+    <label>Password
+      <input type="password" name="password" required>
+    </label>
+    <button type="submit" class="btn btn-primary btn-wide">Create account</button>
+    <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+  </form>
+</section>
+{% endblock %}

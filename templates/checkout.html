@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Checkout — Nova{% endblock %}
+{% block content %}
+<section class="page-header">
+  <h1>Checkout</h1>
+</section>
+
+<section class="checkout-layout">
+  <form class="checkout-form" method="post">
+    <div class="form-block">
+      <h2>Shipping</h2>
+      <label>Full name
+        <input type="text" name="full_name" required>
+      </label>
+      <label>Address
+        <input type="text" name="address" required>
+      </label>
+      <div class="form-row">
+        <label>City
+          <input type="text" name="city" required>
+        </label>
+        <label>Postal code
+          <input type="text" name="postal_code" required>
+        </label>
+      </div>
+      <label>Country
+        <input type="text" name="country" required>
+      </label>
+    </div>
+
+    <div class="form-block">
+      <h2>Payment</h2>
+      <p class="form-note">Simulated payment — no real card is charged.</p>
+      <label>Card number
+        <input type="text" name="card_number" placeholder="4242 4242 4242 4242" required>
+      </label>
+      <div class="form-row">
+        <label>Expiry
+          <input type="text" placeholder="MM/YY">
+        </label>
+        <label>CVC
+          <input type="text" placeholder="123">
+        </label>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-wide">Pay ${{ '%.2f'|format(total_cents / 100) }}</button>
+  </form>
+
+  <aside class="cart-summary">
+    <h2>Order summary</h2>
+    {% for it in items %}
+    <div class="summary-row"><span>{{ it.product.name }} × {{ it.qty }}</span><span>${{ '%.2f'|format(it.line_total_cents / 100) }}</span></div>
+    {% endfor %}
+    <div class="summary-row total"><span>Total</span><span>${{ '%.2f'|format(total_cents / 100) }}</span></div>
+  </aside>
+</section>
+{% endblock %}

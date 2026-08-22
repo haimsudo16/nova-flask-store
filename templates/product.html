@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} — Nova{% endblock %}
+{% block content %}
+<section class="product-detail">
+  <div class="product-detail-media" style="--accent: {{ product.accent }}">
+    {% if product.badge %}<span class="product-badge">{{ product.badge }}</span>{% endif %}
+    {% if product.image_url %}
+      <img src="{{ product.image_url }}" alt="{{ product.name }}" class="product-img" loading="lazy">
+    {% else %}
+      <span class="product-glyph big">{{ product.name[0] }}</span>
+    {% endif %}
+  </div>
+
+  <div class="product-detail-info">
+    <p class="pd-category">{{ product.category }}</p>
+    <h1 class="pd-title">{{ product.name }}</h1>
+    <p class="pd-tagline">{{ product.tagline }}</p>
+
+    <div class="pd-rating">
+      <span class="stars" style="--pct: {{ (product.rating / 5 * 100)|round(0, 'floor') }}%"></span>
+      <span>{{ product.rating }} · {{ product.rating_count }} reviews</span>
+    </div>
+
+    <div class="pd-price-row">
+      <span class="pd-price">${{ '%.2f'|format(product.price) }}</span>
+      {% if product.compare_at %}<span class="product-compare">${{ '%.2f'|format(product.compare_at) }}</span>{% endif %}
+    </div>
+
+    <p class="pd-description">{{ product.description }}</p>
+
+    <form action="{{ url_for('cart_add', product_id=product.id) }}" method="post" class="pd-add-form">
+      <div class="qty-stepper">
+        <button type="button" class="qty-btn" data-step="-1">−</button>
+        <input type="number" name="qty" value="1" min="1" max="{{ product.stock }}" id="qtyInput">
+        <button type="button" class="qty-btn" data-step="1">+</button>
+      </div>
+      <button type="submit" class="btn btn-primary btn-wide">Add to cart — ${{ '%.2f'|format(product.price) }}</button>
+    </form>
+
+    <p class="pd-stock">{{ product.stock }} in stock · ships in 1–2 business days</p>
+  </div>
+</section>
+
+{% if related %}
+<section class="featured">
+  <div class="section-head"><h2>You might also like</h2></div>
+  <div class="product-grid reveal-grid">
+    {% for p in related %}
+    <article class="product-card" style="--accent: {{ p.accent }}">
+      <a href="{{ url_for('product_detail', slug=p.slug) }}" class="product-card-media">
+        {% if p.badge %}<span class="product-badge">{{ p.badge }}</span>{% endif %}
+        {% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}" class="product-img" loading="lazy">{% else %}<span class="product-glyph">{{ p.name[0] }}</span>{% endif %}
+      </a>
+      <div class="product-card-body">
+        <a href="{{ url_for('product_detail', slug=p.slug) }}" class="product-name">{{ p.name }}</a>
+        <p class="product-tagline">{{ p.tagline }}</p>
+        <div class="product-meta">
+          <span class="product-price">${{ '%.2f'|format(p.price) }}</span>
+        </div>
+        <form action="{{ url_for('cart_add', product_id=p.id) }}" method="post" class="add-form">
+          <button type="submit" class="btn btn-add">Add to cart</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll('.qty-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = document.getElementById('qtyInput');
+      const step = parseInt(btn.dataset.step, 10);
+      const next = Math.max(1, (parseInt(input.value, 10) || 1) + step);
+      input.value = next;
+    });
+  });
+</script>
+{% endblock %}

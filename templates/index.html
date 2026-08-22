@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% if featured %}
+<section class="hero" id="hero">
+  <div class="hero-bg">
+    <div class="hero-orb orb-a"></div>
+    <div class="hero-orb orb-b"></div>
+    <div class="hero-grid"></div>
+  </div>
+  <div class="hero-inner">
+    <p class="hero-eyebrow" data-reveal>NEW SEASON — LIMITED RUN</p>
+    <h1 class="hero-title" data-reveal>
+      <span class="line">Gear built for</span>
+      <span class="line accent-text">what's next.</span>
+    </h1>
+    <p class="hero-sub" data-reveal>
+      Nova designs objects that hold up to daily use and still look inevitable a year later.
+      Audio, wearables and everyday carry — engineered, not assembled.
+    </p>
+    <div class="hero-actions" data-reveal>
+      <a href="{{ url_for('shop') }}" class="btn btn-primary">Shop the collection</a>
+      <a href="#featured" class="btn btn-ghost">See what's new</a>
+    </div>
+  </div>
+</section>
+
+<section class="featured" id="featured">
+  <div class="section-head">
+    <h2>Featured</h2>
+    <a href="{{ url_for('shop') }}" class="section-link">View all →</a>
+  </div>
+  <div class="product-grid reveal-grid">
+    {% for p in featured %}
+    <article class="product-card" style="--accent: {{ p.accent }}">
+      <a href="{{ url_for('product_detail', slug=p.slug) }}" class="product-card-media">
+        {% if p.badge %}<span class="product-badge">{{ p.badge }}</span>{% endif %}
+        {% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}" class="product-img" loading="lazy">{% else %}<span class="product-glyph">{{ p.name[0] }}</span>{% endif %}
+      </a>
+      <div class="product-card-body">
+        <a href="{{ url_for('product_detail', slug=p.slug) }}" class="product-name">{{ p.name }}</a>
+        <p class="product-tagline">{{ p.tagline }}</p>
+        <div class="product-meta">
+          <span class="product-price">${{ '%.2f'|format(p.price) }}</span>
+          {% if p.compare_at %}<span class="product-compare">${{ '%.2f'|format(p.compare_at) }}</span>{% endif %}
+        </div>
+        <form action="{{ url_for('cart_add', product_id=p.id) }}" method="post" class="add-form">
+          <button type="submit" class="btn btn-add">Add to cart</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="categories" id="categories">
+  <div class="section-head">
+    <h2>{% if active_category %}{{ active_category }}{% elif q %}Results for "{{ q }}"{% else %}Browse by category{% endif %}</h2>
+  </div>
+  <div class="category-pills">
+    <a href="{{ url_for('shop') }}" class="pill {{ 'active' if not active_category else '' }}">All</a>
+    {% for c in categories %}
+    <a href="{{ url_for('shop', category=c) }}" class="pill {{ 'active' if active_category == c else '' }}">{{ c }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="product-grid reveal-grid">
+    {% for p in products %}
+    <article class="product-card" style="--accent: {{ p.accent }}">
+      <a href="{{ url_for('product_detail', slug=p.slug) }}" class="product-card-media">
+        {% if p.badge %}<span class="product-badge">{{ p.badge }}</span>{% endif %}
+        {% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}" class="product-img" loading="lazy">{% else %}<span class="product-glyph">{{ p.name[0] }}</span>{% endif %}
+      </a>
+      <div class="product-card-body">
+        <a href="{{ url_for('product_detail', slug=p.slug) }}" class="product-name">{{ p.name }}</a>
+        <p class="product-tagline">{{ p.tagline }}</p>
+        <div class="product-meta">
+          <span class="product-price">${{ '%.2f'|format(p.price) }}</span>
+          {% if p.compare_at %}<span class="product-compare">${{ '%.2f'|format(p.compare_at) }}</span>{% endif %}
+        </div>
+        <form action="{{ url_for('cart_add', product_id=p.id) }}" method="post" class="add-form">
+          <button type="submit" class="btn btn-add">Add to cart</button>
+        </form>
+      </div>
+    </article>
+    {% else %}
+    <p class="empty-state">No products matched. Try another search.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="about-strip" id="about">
+  <div class="about-item" data-reveal>
+    <h3>Engineered</h3>
+    <p>Every product goes through three hardware revisions before it ships.</p>
+  </div>
+  <div class="about-item" data-reveal>
+    <h3>Free returns</h3>
+    <p>30 days, no restocking fee, no interrogation.</p>
+  </div>
+  <div class="about-item" data-reveal>
+    <h3>Carbon-neutral shipping</h3>
+    <p>Every order offset at checkout, automatically.</p>
+  </div>
+</section>
+
+{% endblock %}
