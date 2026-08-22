@@ -27,4 +27,4 @@ instance/
 tempCodeRunnerFile.py
 
 # Backup database
-nova-backup.db
+nova-backup.dbapp-backup.py
