@@ -1,58 +1,713 @@
 {% extends "base.html" %}
+
 {% block title %}Checkout — Nova{% endblock %}
+
 {% block content %}
+
 <section class="page-header">
-  <h1>Checkout</h1>
+    <h1>Checkout</h1>
+    <p>Complete your order securely.</p>
 </section>
+
 
 <section class="checkout-layout">
-  <form class="checkout-form" method="post">
-    <div class="form-block">
-      <h2>Shipping</h2>
-      <label>Full name
-        <input type="text" name="full_name" required>
-      </label>
-      <label>Address
-        <input type="text" name="address" required>
-      </label>
-      <div class="form-row">
-        <label>City
-          <input type="text" name="city" required>
-        </label>
-        <label>Postal code
-          <input type="text" name="postal_code" required>
-        </label>
-      </div>
-      <label>Country
-        <input type="text" name="country" required>
-      </label>
-    </div>
 
-    <div class="form-block">
-      <h2>Payment</h2>
-      <p class="form-note">Simulated payment — no real card is charged.</p>
-      <label>Card number
-        <input type="text" name="card_number" placeholder="4242 4242 4242 4242" required>
-      </label>
-      <div class="form-row">
-        <label>Expiry
-          <input type="text" placeholder="MM/YY">
-        </label>
-        <label>CVC
-          <input type="text" placeholder="123">
-        </label>
-      </div>
-    </div>
+    <!-- ============================= -->
+    <!-- CHECKOUT FORM -->
+    <!-- ============================= -->
 
-    <button type="submit" class="btn btn-primary btn-wide">Pay ${{ '%.2f'|format(total_cents / 100) }}</button>
-  </form>
+    <form
+        class="checkout-form"
+        method="post"
+        id="checkoutForm"
+        novalidate
+    >
 
-  <aside class="cart-summary">
-    <h2>Order summary</h2>
-    {% for it in items %}
-    <div class="summary-row"><span>{{ it.product.name }} × {{ it.qty }}</span><span>${{ '%.2f'|format(it.line_total_cents / 100) }}</span></div>
-    {% endfor %}
-    <div class="summary-row total"><span>Total</span><span>${{ '%.2f'|format(total_cents / 100) }}</span></div>
-  </aside>
+        <!-- ============================= -->
+        <!-- SHIPPING -->
+        <!-- ============================= -->
+
+        <div class="form-block">
+
+            <h2>Shipping Information</h2>
+
+            <label for="full_name">
+                Full name
+
+                <input
+                    type="text"
+                    id="full_name"
+                    name="full_name"
+                    placeholder="Enter your full name"
+                    minlength="2"
+                    maxlength="100"
+                    autocomplete="name"
+                    required
+                >
+
+                <small class="field-error" id="nameError"></small>
+            </label>
+
+
+            <label for="address">
+                Address
+
+                <input
+                    type="text"
+                    id="address"
+                    name="address"
+                    placeholder="House / Street / Area"
+                    maxlength="200"
+                    autocomplete="street-address"
+                    required
+                >
+
+                <small class="field-error" id="addressError"></small>
+            </label>
+
+
+            <div class="form-row">
+
+                <label for="city">
+                    City
+
+                    <input
+                        type="text"
+                        id="city"
+                        name="city"
+                        placeholder="Enter city"
+                        minlength="2"
+                        maxlength="60"
+                        autocomplete="address-level2"
+                        required
+                    >
+
+                    <small class="field-error" id="cityError"></small>
+                </label>
+
+
+                <label for="postal_code">
+                    Postal code
+
+                    <input
+                        type="text"
+                        id="postal_code"
+                        name="postal_code"
+                        placeholder="e.g. 74000"
+                        minlength="4"
+                        maxlength="10"
+                        autocomplete="postal-code"
+                        required
+                    >
+
+                    <small class="field-error" id="postalError"></small>
+                </label>
+
+            </div>
+
+
+            <label for="country">
+                Country
+
+                <input
+                    type="text"
+                    id="country"
+                    name="country"
+                    placeholder="Enter country"
+                    minlength="2"
+                    maxlength="60"
+                    autocomplete="country-name"
+                    required
+                >
+
+                <small class="field-error" id="countryError"></small>
+            </label>
+
+        </div>
+
+
+
+        <!-- ============================= -->
+        <!-- PAYMENT -->
+        <!-- ============================= -->
+
+        <div class="form-block">
+
+            <h2>Payment</h2>
+
+            <p class="form-note">
+                Simulated payment — no real card is charged.
+            </p>
+
+
+            <label for="card_number">
+                Card number
+
+                <input
+                    type="text"
+                    id="card_number"
+                    name="card_number"
+                    placeholder="4242 4242 4242 4242"
+                    inputmode="numeric"
+                    autocomplete="cc-number"
+                    maxlength="23"
+                    required
+                >
+
+                <small class="field-error" id="cardError"></small>
+            </label>
+
+
+            <div class="form-row">
+
+                <label for="expiry">
+                    Expiry
+
+                    <input
+                        type="text"
+                        id="expiry"
+                        name="expiry"
+                        placeholder="MM/YY"
+                        inputmode="numeric"
+                        maxlength="5"
+                        autocomplete="cc-exp"
+                        required
+                    >
+
+                    <small class="field-error" id="expiryError"></small>
+                </label>
+
+
+                <label for="cvc">
+                    CVC
+
+                    <input
+                        type="password"
+                        id="cvc"
+                        name="cvc"
+                        placeholder="123"
+                        inputmode="numeric"
+                        maxlength="4"
+                        autocomplete="cc-csc"
+                        required
+                    >
+
+                    <small class="field-error" id="cvcError"></small>
+                </label>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- ============================= -->
+        <!-- SUBMIT -->
+        <!-- ============================= -->
+
+        <button
+            type="submit"
+            class="btn btn-primary btn-wide"
+        >
+            Pay ${{ '%.2f'|format(total_cents / 100) }}
+        </button>
+
+    </form>
+
+
+
+    <!-- ============================= -->
+    <!-- ORDER SUMMARY -->
+    <!-- ============================= -->
+
+    <aside class="cart-summary">
+
+        <h2>Order Summary</h2>
+
+
+        {% for it in items %}
+
+        <div class="summary-row">
+
+            <span>
+                {{ it.product.name }} × {{ it.qty }}
+            </span>
+
+            <span>
+                ${{ '%.2f'|format(it.line_total_cents / 100) }}
+            </span>
+
+        </div>
+
+        {% endfor %}
+
+
+        <div class="summary-row total">
+
+            <span>Total</span>
+
+            <span>
+                ${{ '%.2f'|format(total_cents / 100) }}
+            </span>
+
+        </div>
+
+    </aside>
+
 </section>
+
+
+
+<!-- ============================= -->
+<!-- CHECKOUT VALIDATION -->
+<!-- ============================= -->
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = document.getElementById("checkoutForm");
+
+    const name = document.getElementById("full_name");
+    const address = document.getElementById("address");
+    const city = document.getElementById("city");
+    const postal = document.getElementById("postal_code");
+    const country = document.getElementById("country");
+
+    const card = document.getElementById("card_number");
+    const expiry = document.getElementById("expiry");
+    const cvc = document.getElementById("cvc");
+
+
+    /* ============================= */
+    /* ERROR HELPER */
+    /* ============================= */
+
+    function showError(input, errorId, message) {
+
+        const error = document.getElementById(errorId);
+
+        input.classList.add("input-error");
+
+        error.textContent = message;
+
+    }
+
+
+    function clearError(input, errorId) {
+
+        const error = document.getElementById(errorId);
+
+        input.classList.remove("input-error");
+
+        error.textContent = "";
+
+    }
+
+
+    /* ============================= */
+    /* NAME */
+    /* ============================= */
+
+    function validateName() {
+
+        const value = name.value.trim();
+
+        const namePattern = /^[A-Za-zÀ-ÿ\s.'-]+$/;
+
+
+        if (value.length < 2) {
+
+            showError(
+                name,
+                "nameError",
+                "Please enter your full name."
+            );
+
+            return false;
+        }
+
+
+        if (!namePattern.test(value)) {
+
+            showError(
+                name,
+                "nameError",
+                "Name can only contain letters."
+            );
+
+            return false;
+        }
+
+
+        clearError(name, "nameError");
+
+        return true;
+    }
+
+
+
+    /* ============================= */
+    /* ADDRESS */
+    /* ============================= */
+
+    function validateAddress() {
+
+        const value = address.value.trim();
+
+
+        if (value.length < 5) {
+
+            showError(
+                address,
+                "addressError",
+                "Please enter a valid address."
+            );
+
+            return false;
+        }
+
+
+        clearError(address, "addressError");
+
+        return true;
+    }
+
+
+
+    /* ============================= */
+    /* CITY */
+    /* ============================= */
+
+    function validateCity() {
+
+        const value = city.value.trim();
+
+        const cityPattern = /^[A-Za-zÀ-ÿ\s.'-]+$/;
+
+
+        if (value.length < 2) {
+
+            showError(
+                city,
+                "cityError",
+                "Please enter your city."
+            );
+
+            return false;
+        }
+
+
+        if (!cityPattern.test(value)) {
+
+            showError(
+                city,
+                "cityError",
+                "City name can only contain letters."
+            );
+
+            return false;
+        }
+
+
+        clearError(city, "cityError");
+
+        return true;
+    }
+
+
+
+    /* ============================= */
+    /* POSTAL CODE */
+    /* ============================= */
+
+    function validatePostal() {
+
+        const value = postal.value.trim();
+
+        const postalPattern = /^[0-9A-Za-z\s-]{4,10}$/;
+
+
+        if (!postalPattern.test(value)) {
+
+            showError(
+                postal,
+                "postalError",
+                "Enter a valid postal code."
+            );
+
+            return false;
+        }
+
+
+        clearError(postal, "postalError");
+
+        return true;
+    }
+
+
+
+    /* ============================= */
+    /* COUNTRY */
+    /* ============================= */
+
+    function validateCountry() {
+
+        const value = country.value.trim();
+
+        const countryPattern = /^[A-Za-zÀ-ÿ\s.'-]+$/;
+
+
+        if (value.length < 2) {
+
+            showError(
+                country,
+                "countryError",
+                "Please enter your country."
+            );
+
+            return false;
+        }
+
+
+        if (!countryPattern.test(value)) {
+
+            showError(
+                country,
+                "countryError",
+                "Country name can only contain letters."
+            );
+
+            return false;
+        }
+
+
+        clearError(country, "countryError");
+
+        return true;
+    }
+
+
+
+    /* ============================= */
+    /* CARD NUMBER */
+    /* ============================= */
+
+    function validateCard() {
+
+        const value = card.value
+            .replace(/\s|-/g, "");
+
+
+        if (!/^\d{13,19}$/.test(value)) {
+
+            showError(
+                card,
+                "cardError",
+                "Enter a valid card number."
+            );
+
+            return false;
+        }
+
+
+        clearError(card, "cardError");
+
+        return true;
+    }
+
+
+
+    /* ============================= */
+    /* EXPIRY */
+    /* ============================= */
+
+    function validateExpiry() {
+
+        const value = expiry.value.trim();
+
+        const pattern = /^(0[1-9]|1[0-2])\/\d{2}$/;
+
+
+        if (!pattern.test(value)) {
+
+            showError(
+                expiry,
+                "expiryError",
+                "Use MM/YY format."
+            );
+
+            return false;
+        }
+
+
+        clearError(expiry, "expiryError");
+
+        return true;
+    }
+
+
+
+    /* ============================= */
+    /* CVC */
+    /* ============================= */
+
+    function validateCVC() {
+
+        const value = cvc.value.trim();
+
+
+        if (!/^\d{3,4}$/.test(value)) {
+
+            showError(
+                cvc,
+                "cvcError",
+                "CVC must be 3 or 4 digits."
+            );
+
+            return false;
+        }
+
+
+        clearError(cvc, "cvcError");
+
+        return true;
+    }
+
+
+
+    /* ============================= */
+    /* INPUT FORMATTING */
+    /* ============================= */
+
+    card.addEventListener("input", function () {
+
+        let value = this.value
+            .replace(/\D/g, "")
+            .slice(0, 19);
+
+
+        value = value.replace(
+            /(.{4})/g,
+            "$1 "
+        ).trim();
+
+
+        this.value = value;
+
+    });
+
+
+
+    expiry.addEventListener("input", function () {
+
+        let value = this.value
+            .replace(/\D/g, "")
+            .slice(0, 4);
+
+
+        if (value.length > 2) {
+
+            value =
+                value.substring(0, 2)
+                + "/"
+                + value.substring(2);
+
+        }
+
+
+        this.value = value;
+
+    });
+
+
+
+    cvc.addEventListener("input", function () {
+
+        this.value = this.value
+            .replace(/\D/g, "")
+            .slice(0, 4);
+
+    });
+
+
+
+    postal.addEventListener("input", function () {
+
+        this.value = this.value
+            .slice(0, 10);
+
+    });
+
+
+
+    /* ============================= */
+    /* REAL-TIME VALIDATION */
+    /* ============================= */
+
+    name.addEventListener("blur", validateName);
+    address.addEventListener("blur", validateAddress);
+    city.addEventListener("blur", validateCity);
+    postal.addEventListener("blur", validatePostal);
+    country.addEventListener("blur", validateCountry);
+    card.addEventListener("blur", validateCard);
+    expiry.addEventListener("blur", validateExpiry);
+    cvc.addEventListener("blur", validateCVC);
+
+
+
+    /* ============================= */
+    /* FORM SUBMIT */
+    /* ============================= */
+
+    form.addEventListener("submit", function (event) {
+
+        const validName = validateName();
+        const validAddress = validateAddress();
+        const validCity = validateCity();
+        const validPostal = validatePostal();
+        const validCountry = validateCountry();
+        const validCard = validateCard();
+        const validExpiry = validateExpiry();
+        const validCVC = validateCVC();
+
+
+        const isValid =
+            validName &&
+            validAddress &&
+            validCity &&
+            validPostal &&
+            validCountry &&
+            validCard &&
+            validExpiry &&
+            validCVC;
+
+
+        if (!isValid) {
+
+            event.preventDefault();
+
+            const firstError =
+                document.querySelector(".input-error");
+
+
+            if (firstError) {
+
+                firstError.focus();
+
+                firstError.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center"
+                });
+
+            }
+
+        }
+
+    });
+
+});
+
+</script>
+
 {% endblock %}
