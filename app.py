@@ -1,7 +1,7 @@
 import os
 import random
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 
 from flask import (
     Flask,
@@ -13,6 +13,7 @@ from flask import (
     jsonify,
     session,
 )
+
 from flask_login import (
     LoginManager,
     login_user,
@@ -20,6 +21,8 @@ from flask_login import (
     login_required,
     current_user,
 )
+
+from sqlalchemy import or_
 
 from models import db, User, Product, Order, OrderItem
 
@@ -129,19 +132,22 @@ def create_app():
 
     @app.context_processor
     def inject_globals():
-        cart = get_cart()
 
+        cart = get_cart()
         cart_count = 0
 
         if cart:
             try:
-                cart_count = sum(int(qty) for qty in cart.values())
+                cart_count = sum(
+                    int(qty)
+                    for qty in cart.values()
+                )
             except (ValueError, TypeError):
                 cart_count = 0
 
         return {
             "cart_count": cart_count,
-            "current_year": datetime.utcnow().year,
+            "current_year": datetime.now(timezone.utc).year,
         }
 
 
@@ -159,6 +165,7 @@ def create_app():
         categories = sorted({
             product.category
             for product in products
+            if product.category
         })
 
         return render_template(
@@ -166,6 +173,122 @@ def create_app():
             featured=featured,
             products=products,
             categories=categories,
+            active_category="",
+            q="",
+        )
+
+
+    # ========================================================
+    # SHOP + SEARCH
+    # ========================================================
+
+    @app.route("/shop")
+    def shop():
+
+        # Always define these variables
+        category = request.args.get(
+            "category",
+            ""
+        ).strip()
+
+        q = request.args.get(
+            "q",
+            ""
+        ).strip()
+
+        sort = request.args.get(
+            "sort",
+            ""
+        ).strip()
+
+
+        # Start query
+        query = Product.query
+
+
+        # ====================================================
+        # CATEGORY FILTER
+        # ====================================================
+
+        if category and category.lower() != "all":
+
+            query = query.filter(
+                Product.category.ilike(category)
+            )
+
+
+        # ====================================================
+        # SEARCH FILTER
+        # ====================================================
+
+        if q:
+
+            search_text = f"%{q}%"
+
+            query = query.filter(
+                or_(
+                    Product.name.ilike(search_text),
+                    Product.category.ilike(search_text),
+                    Product.tagline.ilike(search_text),
+                    Product.description.ilike(search_text)
+                )
+            )
+
+
+        # ====================================================
+        # SORTING
+        # ====================================================
+
+        if sort == "price_low":
+
+            query = query.order_by(
+                Product.price_cents.asc()
+            )
+
+        elif sort == "price_high":
+
+            query = query.order_by(
+                Product.price_cents.desc()
+            )
+
+        elif sort == "name":
+
+            query = query.order_by(
+                Product.name.asc()
+            )
+
+        else:
+
+            query = query.order_by(
+                Product.id.desc()
+            )
+
+
+        # Get filtered products
+        products = query.all()
+
+
+        # Get all categories
+        all_products = Product.query.all()
+
+        categories = sorted({
+            product.category
+            for product in all_products
+            if product.category
+        })
+
+
+        # IMPORTANT:
+        # If you have shop.html, change this to "shop.html".
+        # Your current project appears to use index.html for shop.
+        return render_template(
+            "index.html",
+            featured=None,
+            products=products,
+            categories=categories,
+            active_category=category,
+            q=q,
+            selected_sort=sort,
         )
 
 
@@ -190,51 +313,6 @@ def create_app():
             product=product,
             related=related,
         )
-
-
-    # ------------------------------------------------------------
-    # Shop + Search
-    # ------------------------------------------------------------
-    @app.route("/shop")
-    def shop():
-        category = request.args.get("category", "").strip()
-        q = request.args.get("q", "").strip()
-
-        query = Product.query
-
-        # Category filter
-        if category:
-            query = query.filter_by(category=category)
-
-        # Search products
-        if q:
-           search_text = f"%{q}%"
-
-        query = query.filter(
-            db.or_(
-                Product.name.ilike(search_text),
-                Product.category.ilike(search_text),
-                Product.tagline.ilike(search_text),
-                Product.description.ilike(search_text)
-            )
-        )
-
-        products = query.all()
-
-        all_products = Product.query.all()
-
-        categories = sorted(
-         {product.category for product in all_products}
-    )
-
-        return render_template(
-          "index.html",
-          featured=None,
-           products=products,
-           categories=categories,
-           active_category=category,
-           q=q
-    )
 
 
     # ========================================================
@@ -288,16 +366,23 @@ def create_app():
         qty = max(qty, 1)
 
 
-        # Don't add more than available stock
         if product.stock is not None:
             qty = min(qty, product.stock)
 
 
         user_cart = get_cart()
 
-        current_qty = int(
-            user_cart.get(str(product_id), 0)
-        )
+
+        try:
+            current_qty = int(
+                user_cart.get(
+                    str(product_id),
+                    0
+                )
+            )
+        except (ValueError, TypeError):
+            current_qty = 0
+
 
         new_qty = current_qty + qty
 
@@ -313,13 +398,13 @@ def create_app():
 
         session.modified = True
 
+
         cart_count = sum(
             int(quantity)
             for quantity in user_cart.values()
         )
 
 
-        # AJAX / Fetch request
         if request.headers.get(
             "X-Requested-With"
         ) == "fetch":
@@ -337,7 +422,7 @@ def create_app():
         )
 
         return redirect(
-            request.referrer or url_for("index")
+            request.referrer or url_for("shop")
         )
 
 
@@ -360,6 +445,7 @@ def create_app():
 
 
         if not product:
+
             user_cart.pop(
                 str(product_id),
                 None
@@ -533,7 +619,7 @@ def create_app():
             login_user(user)
 
             flash(
-                "Welcome to Nova. Your account is ready.",
+                "Welcome to NOVA. Your account is ready.",
                 "success"
             )
 
@@ -697,30 +783,25 @@ def create_app():
                     "Enter the name on the order."
                 )
 
-
             if not address:
                 errors.append(
                     "Enter a shipping address."
                 )
-
 
             if not city:
                 errors.append(
                     "Enter your city."
                 )
 
-
             if not postal_code:
                 errors.append(
                     "Enter your postal code."
                 )
 
-
             if not country:
                 errors.append(
                     "Enter your country."
                 )
-
 
             if not re.match(
                 r"^\d{13,19}$",
@@ -746,7 +827,7 @@ def create_app():
                 )
 
 
-            # Check stock before order
+            # Check stock
             for item in items:
 
                 product = item["product"]
@@ -755,6 +836,7 @@ def create_app():
                     product.stock is not None
                     and item["qty"] > product.stock
                 ):
+
                     flash(
                         f"Sorry, only {product.stock} "
                         f"of {product.name} are available.",
@@ -789,7 +871,6 @@ def create_app():
 
                 product = item["product"]
 
-
                 order_item = OrderItem(
                     order_id=order.id,
                     product_id=product.id,
@@ -803,7 +884,6 @@ def create_app():
                 )
 
 
-                # Reduce stock
                 if product.stock is not None:
                     product.stock -= item["qty"]
 
@@ -813,7 +893,6 @@ def create_app():
 
             # Empty cart
             session["cart"] = {}
-
             session.modified = True
 
 
@@ -855,6 +934,7 @@ def create_app():
 
 
         if not order:
+
             flash(
                 "Order not found.",
                 "error"
@@ -919,12 +999,10 @@ def create_app():
             silent=True
         ) or {}
 
-
         message = data.get(
             "message",
             ""
         ).lower().strip()
-
 
         products = Product.query.all()
 
@@ -936,9 +1014,14 @@ def create_app():
                 for product in products
                 if (
                     keyword in product.name.lower()
-                    or keyword in product.category.lower()
+                    or keyword in (
+                        product.category or ""
+                    ).lower()
                     or keyword in (
                         product.tagline or ""
+                    ).lower()
+                    or keyword in (
+                        product.description or ""
                     ).lower()
                 )
             ]
@@ -998,8 +1081,8 @@ def create_app():
         ):
 
             reply = (
-                "For demo purposes, order and return "
-                "information can be viewed from your Orders page."
+                "For this demo, order and return information "
+                "can be viewed from your Orders page."
             )
 
 
@@ -1042,12 +1125,11 @@ def create_app():
         else:
 
             for word in re.findall(
-                r"[a-z]{3,}",
+                r"[a-z0-9]{3,}",
                 message
             ):
 
                 matches = find_products(word)
-
 
                 if matches:
 
@@ -1069,8 +1151,8 @@ def create_app():
                 categories = sorted({
                     product.category
                     for product in products
+                    if product.category
                 })
-
 
                 reply = (
                     "I couldn't find an exact match. "
@@ -1091,10 +1173,6 @@ def create_app():
     def seed_products():
 
         demo = [
-
-            # ------------------------------------------------
-            # HEADPHONES
-            # ------------------------------------------------
 
             dict(
                 name="Aether Wireless Headphones",
@@ -1118,11 +1196,6 @@ def create_app():
                 )
             ),
 
-
-            # ------------------------------------------------
-            # SMARTWATCH
-            # ------------------------------------------------
-
             dict(
                 name="Nova Halo Smartwatch",
                 tagline="Time, reimagined in orbit",
@@ -1143,11 +1216,6 @@ def create_app():
                     "long battery life and everyday activity tracking."
                 )
             ),
-
-
-            # ------------------------------------------------
-            # KEYBOARD
-            # ------------------------------------------------
 
             dict(
                 name="Pulse Mechanical Keyboard",
@@ -1170,11 +1238,6 @@ def create_app():
                 )
             ),
 
-
-            # ------------------------------------------------
-            # SPEAKER
-            # ------------------------------------------------
-
             dict(
                 name="Orbit Portable Speaker",
                 tagline="Room-filling, pocket-sized",
@@ -1195,11 +1258,6 @@ def create_app():
                     "360-degree sound for everyday listening."
                 )
             ),
-
-
-            # ------------------------------------------------
-            # CHARGING DOCK
-            # ------------------------------------------------
 
             dict(
                 name="Flux Charging Dock",
@@ -1222,11 +1280,6 @@ def create_app():
                 )
             ),
 
-
-            # ------------------------------------------------
-            # BACKPACK
-            # ------------------------------------------------
-
             dict(
                 name="Comet Backpack",
                 tagline="Built for the commute and the flight",
@@ -1248,11 +1301,6 @@ def create_app():
                 )
             ),
 
-
-            # ------------------------------------------------
-            # FITNESS BAND
-            # ------------------------------------------------
-
             dict(
                 name="Ion Fitness Tracker Band",
                 tagline="Fitness data without the noise",
@@ -1273,11 +1321,6 @@ def create_app():
                     "you follow your everyday activity."
                 )
             ),
-
-
-            # ------------------------------------------------
-            # GAMING MOUSE
-            # ------------------------------------------------
 
             dict(
                 name="Vertex Gaming Mouse",
@@ -1302,10 +1345,7 @@ def create_app():
         ]
 
 
-        # ----------------------------------------------------
-        # ADD PRODUCTS
-        # ----------------------------------------------------
-
+        # Add products
         for data in demo:
 
             slug = re.sub(
@@ -1315,20 +1355,24 @@ def create_app():
             ).strip("-")
 
 
+            existing_product = Product.query.filter_by(
+                slug=slug
+            ).first()
+
+            if existing_product:
+                continue
+
+
             product = Product(
                 slug=slug,
                 stock=random.randint(8, 60),
                 **data
             )
 
-
             db.session.add(product)
 
 
-        # ----------------------------------------------------
-        # CREATE DEMO USER
-        # ----------------------------------------------------
-
+        # Demo user
         existing_demo_user = User.query.filter_by(
             email="demo@nova.store"
         ).first()
@@ -1350,28 +1394,15 @@ def create_app():
             )
 
 
-        # ----------------------------------------------------
-        # SAVE DATABASE
-        # ----------------------------------------------------
-
         db.session.commit()
-
 
         print(
             f"Seeded {len(demo)} products."
         )
 
-        print(
-            "Demo login:"
-        )
-
-        print(
-            "Email: demo@nova.store"
-        )
-
-        print(
-            "Password: Nova@1234"
-        )
+        print("Demo login:")
+        print("Email: demo@nova.store")
+        print("Password: Nova@1234")
 
 
     # ========================================================
@@ -1419,7 +1450,6 @@ if __name__ == "__main__":
         db.create_all()
 
         if Product.query.count() == 0:
-
             app.seed_products()
 
 
