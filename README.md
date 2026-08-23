@@ -1,4 +1,4 @@
-# Nova — Flask e-commerce store
+git commit -m "Fix NOVA shop functionality"# Nova — Flask e-commerce store
 
 Dark-theme storefront: catalog, cart, auth, checkout, order history, and a
 floating AI shopping assistant. Backend is Flask + SQLAlchemy + Flask-Login
